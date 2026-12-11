@@ -1,20 +1,24 @@
+from test_data.users import build_user
 import pytest
-from playwright.sync_api import sync_playwright
-from playwright.sync_api import Playwright
+from playwright.sync_api import APIRequestContext, Playwright
+import logging
+
+BASE_URL = "https://automationexercise.com"
+logger = logging.getLogger(__name__)
 
 @pytest.fixture(scope="session")
-def browser():
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=False)
-        yield browser
-        browser.close()
+def api(playwright: Playwright):
+    context = playwright.request.new_context(base_url=BASE_URL)
+    yield context
+    context.dispose()
 
 @pytest.fixture
-def page(browser):
-    page = browser.new_page()
-    yield page
-    page.close()
+def test_user(api: APIRequestContext):
+    user = build_user()
+    response = api.post("/api/createAccount", form=user)
+    assert response.json()["responseCode"] == 201, response.text()
+    logger.info("User created: %s", user["email"])
+    yield user
 
-# @pytest.fixture(scope="session", autouse=True)
-# def set_test_id_attribute(playwright: Playwright):
-#     playwright.selectors.set_test_id_attribute("data-test")
+    response = api.delete("/api/deleteAccount", form={"email": user["email"], "password": user["password"]})
+    logger.info("User deleted: %s -> %s", user["email"], response.json()["message"])
