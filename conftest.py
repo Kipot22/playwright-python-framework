@@ -22,3 +22,11 @@ def test_user(api: APIRequestContext):
 
     response = api.delete("/api/deleteAccount", form={"email": user["email"], "password": user["password"]})
     logger.info("User deleted: %s -> %s", user["email"], response.json()["message"])
+
+@pytest.fixture
+def users_to_delete(api: APIRequestContext):
+    users = []
+    yield users
+    for user in users:
+        api.delete("/api/deleteAccount", form={"email": user["email"], "password": user["password"]})
+        logger.info("Cleanup: deleted %s", user["email"])
