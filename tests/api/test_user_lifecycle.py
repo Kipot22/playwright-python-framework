@@ -22,12 +22,23 @@ def test_user_lifecycle(api: APIRequestContext):
     assert body["user"]["email"] == user["email"]
     assert body["user"]["name"] == user["name"]
 
-    # 4. Delete account
+    # 4. Update account
+    updated_user = {**user, "name": "Updated Name", "city": "Krakow"}
+    body = api.put("/api/updateAccount", form=updated_user).json()
+    assert body["responseCode"] == 200
+    assert body["message"] == "User updated!"
+
+    # 5. Changes are saved
+    body = api.get("api/getUserDetailByEmail", params={"email": user["email"]}).json()
+    assert body["user"]["name"] == "Updated Name"
+    assert body["user"]["city"] == "Krakow"
+
+    # 6. Delete account
     body = api.delete("/api/deleteAccount", form=credentials).json()
     assert body["responseCode"] == 200
     assert body["message"] == "Account deleted!"
 
-    # 5. Login no longer works
+    # 7. Login no longer works
     body = api.post("/api/verifyLogin", form=credentials).json()
     assert body["responseCode"] == 404
     assert body["message"] == "User not found!"
